@@ -4,7 +4,12 @@ Inspired by [KeyboardCleanTool](https://folivora.ai/keyboardcleantool/) by Foliv
 
 A small macOS app that locks your keyboard so you can wipe it without typing anything, and fills your screens with a solid colour so you can see dust and smudges while you clean them.
 
-<p align="center"><img src="docs/screenshot.png" alt="Cleaning Tool window" width="600"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" alt="Cleaning Tool window" width="600">
+  </picture>
+</p>
 
 ## Features
 
