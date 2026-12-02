@@ -1,8 +1,13 @@
 import SwiftUI
 
 extension Color {
-    /// The teal from the app icon, used as the app's accent colour.
-    static let brand = Color(red: 0.09, green: 0.58, blue: 0.58)
+    /// The blue-green from the middle of the app icon's background, used as the app's accent colour.
+    /// Lighter in light mode, where the darker teal looks heavy on a light window.
+    static let brand = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.07, green: 0.50, blue: 0.62, alpha: 1)
+            : NSColor(srgbRed: 0.09, green: 0.56, blue: 0.67, alpha: 1)
+    })
 }
 
 struct ContentView: View {
@@ -13,26 +18,35 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 20) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: 128, height: 128)
-                    // The icon image has transparent margins built in.
-                    .padding(-8)
+            header
+                .padding(.horizontal, 28)
+                .padding(.bottom, 4)
 
-                VStack(alignment: .leading, spacing: 16) {
-                    keyboardSection
-                    Divider()
-                    screenSection
+            Form {
+                if permissionMissing {
+                    Section {
+                        permissionRow
+                    }
+                }
+
+                Section {
+                    Toggle("Automatically lock the keyboard when the app opens", isOn: $startLockedOnLaunch)
+                        .tint(.brand)
+                } header: {
+                    Text("Keyboard")
+                }
+
+                Section {
+                    screenRow(title: "White screen", detail: "Makes smudges and streaks visible", mode: .white)
+                    screenRow(title: "Black screen", detail: "Makes dust and specks visible", mode: .black)
+                } header: {
+                    Text("Screen cleaning")
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 12)
-            .padding(.bottom, 28)
-
-            if permissionMissing {
-                permissionBanner
-            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 480)
         .translucentWindowBackground()
@@ -45,27 +59,44 @@ struct ContentView: View {
         }
     }
 
-    private var keyboardSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var header: some View {
+        VStack(spacing: 6) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
+                // The icon image has transparent margins built in.
+                .padding(-6)
+            Text("Cleaning Tool")
+                .font(.title2.bold())
+                .padding(.top, 6)
+            Text("Lock the keyboard and blank your screens while you clean them.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             lockButton
+                .padding(.top, 14)
+        }
+    }
 
+    private func screenRow(title: String, detail: String, mode: ScreenCleaner.Mode) -> some View {
+        ScreenRow(title: title, detail: detail, swatch: mode == .white ? .white : .black, edge: mode == .white ? .top : .bottom) {
+            screen.show(mode)
+        }
+    }
+
+    private var permissionRow: some View {
+        LabeledContent {
+            Button("Open Settings") {
+                KeyboardLocker.isTrusted(prompt: true)
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            }
+        } label: {
             Label {
-                Text("Your keyboard stays locked until you click the button again.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("Accessibility permission needed")
+                Text("Locking the keyboard needs it to intercept key presses.")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.primary)
-            }
-            .font(.callout)
-
-            HStack {
-                Text("Automatically lock the keyboard when the app opens")
-                Spacer()
-                Toggle("Automatically lock the keyboard when the app opens", isOn: $startLockedOnLaunch)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(.brand)
+                    .foregroundStyle(.yellow)
             }
         }
     }
@@ -88,47 +119,6 @@ struct ContentView: View {
         .animation(.snappy, value: keyboard.isLocked)
     }
 
-    private var screenSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Screen cleaning")
-                .font(.headline)
-            HStack(spacing: 10) {
-                Button { screen.show(.white) } label: {
-                    Label("White Screen", systemImage: "sun.max.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                Button { screen.show(.black) } label: {
-                    Label("Black Screen", systemImage: "moon.fill")
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .foregroundStyle(.primary)
-            .controlSize(.large)
-            .glassButtonStyle()
-            Text("Covers every display. White shows smudges, black shows dust.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var permissionBanner: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
-            Text("Locking the keyboard needs Accessibility permission.")
-                .font(.callout)
-            Spacer()
-            Button("Open Settings") {
-                KeyboardLocker.isTrusted(prompt: true)
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-            }
-        }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 10)
-        .background(.quaternary)
-    }
-
     private func toggleKeyboard() {
         if keyboard.isLocked {
             keyboard.unlock()
@@ -139,6 +129,63 @@ struct ContentView: View {
 
     private func lockKeyboard() {
         permissionMissing = !keyboard.lock()
+    }
+}
+
+/// A form row that is itself the button: a colour swatch, a title with a description,
+/// and a full-screen glyph, with a highlight on hover.
+private struct ScreenRow: View {
+    let title: String
+    let detail: String
+    let swatch: Color
+    /// Which edge of the card this row sits on, so the highlight follows its corners.
+    let edge: VerticalEdge?
+    let action: () -> Void
+    @State private var isHovered = false
+
+    private let cardCornerRadius: CGFloat = 12
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(swatch)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.2), lineWidth: 1)
+                    }
+                    .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "display")
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 6)
+            }
+            .padding(.vertical, 2)
+            // Fills the whole row out to the card's edges, like System Settings. The form
+            // insets rows by about 10 points, so the highlight reaches that far past the
+            // content, rounding the corners it shares with the card.
+            .background {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: edge == .top ? cardCornerRadius : 0,
+                    bottomLeadingRadius: edge == .bottom ? cardCornerRadius : 0,
+                    bottomTrailingRadius: edge == .bottom ? cardCornerRadius : 0,
+                    topTrailingRadius: edge == .top ? cardCornerRadius : 0,
+                    style: .continuous
+                )
+                .fill(Color.primary.opacity(isHovered ? 0.06 : 0))
+                .padding(-10)
+            }
+            .contentShape(.rect.inset(by: -10))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 }
 
@@ -259,16 +306,6 @@ private struct CallToActionButtonStyle: ButtonStyle {
 }
 
 private extension View {
-    /// Liquid Glass on macOS 26, the bordered style before it.
-    @ViewBuilder
-    func glassButtonStyle() -> some View {
-        if #available(macOS 26, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.bordered)
-        }
-    }
-
     /// A tinted Liquid Glass capsule on macOS 26, a solid capsule before it.
     @ViewBuilder
     func tintedCapsuleBackground(_ color: Color) -> some View {
@@ -280,12 +317,15 @@ private extension View {
     }
 
     /// Lets the desktop show through the window background on macOS 15 and later,
-    /// with the title bar sharing that background instead of drawing its own.
+    /// with the title bar sharing that background instead of drawing its own. The
+    /// title text is hidden because the header already shows the app name; the window
+    /// keeps its title for the Window menu and Mission Control.
     @ViewBuilder
     func translucentWindowBackground() -> some View {
         if #available(macOS 15, *) {
             containerBackground(.thickMaterial, for: .window)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .toolbar(removing: .title)
         } else {
             self
         }

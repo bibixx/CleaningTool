@@ -7,7 +7,7 @@ A small macOS app that locks your keyboard so you can wipe it without typing any
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" alt="Cleaning Tool window" width="600">
+    <img src="docs/screenshot-light.png" alt="Cleaning Tool window" width="480">
   </picture>
 </p>
 
@@ -44,11 +44,11 @@ If the switch is on but locking still doesn't work, remove the entry with the **
 
 ## Building from source
 
-Requires Xcode (or the Xcode command line tools) with Swift 5.10 or newer.
+Requires Xcode 26 or newer. The full Xcode is needed, not only the command line tools, because the app icon is an Icon Composer file compiled with `actool`.
 
 ```sh
 ./build.sh
 open build/CleaningTool.app
 ```
 
-`build.sh` builds a universal binary, wraps it in `build/CleaningTool.app` and signs it. It uses the first Apple Development or Developer ID certificate in your keychain, so the Accessibility permission survives rebuilds. Set `SIGN_IDENTITY` to pick a specific certificate. Without a certificate it falls back to ad-hoc signing, and macOS will ask for the permission again after every rebuild.
+`build.sh` builds a universal binary, compiles the app icon from `Resources/AppIcon.icon`, wraps both in `build/CleaningTool.app` and signs it. It uses the first Apple Development or Developer ID certificate in your keychain, so the Accessibility permission survives rebuilds. Set `SIGN_IDENTITY` to pick a specific certificate. Without a certificate it falls back to ad-hoc signing, and macOS will ask for the permission again after every rebuild.
