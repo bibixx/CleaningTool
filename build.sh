@@ -14,13 +14,21 @@ BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/$
 
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
-cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/${APP_NAME}"
+# SwiftPM records the deployment target as the SDK version, which makes macOS run the
+# app in compatibility mode with the old control styles. Stamp the real SDK version.
+vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace \
+    -output "$APP_DIR/Contents/MacOS/${APP_NAME}" "$BIN_PATH"
 
-ICONSET="build/AppIcon.iconset"
-rm -rf "$ICONSET"
-"$BIN_PATH" --export-icon "$ICONSET"
-iconutil -c icns "$ICONSET" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
-rm -rf "$ICONSET"
+# Compiles the Icon Composer file into Assets.car (the layered icon macOS 26 renders)
+# and AppIcon.icns (the flat icon earlier macOS versions use).
+xcrun actool Resources/AppIcon.icon \
+    --compile "$APP_DIR/Contents/Resources" \
+    --app-icon AppIcon \
+    --platform macosx \
+    --target-device mac \
+    --minimum-deployment-target 14.0 \
+    --output-partial-info-plist build/actool-partial.plist \
+    > /dev/null
 
 cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,6 +40,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>${APP_NAME}</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>

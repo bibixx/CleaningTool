@@ -1,0 +1,75 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.55000,0.93000,0.78000,1.00000",
+      "srgb:0.07000,0.55000,0.56000,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "hidden" : false,
+          "image-name" : "Sparkles.png",
+          "name" : "Sparkles"
+        }
+      ],
+      "name" : "Sparkles",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "Glyph.png",
+          "name" : "Glyph"
+        },
+        {
+          "glass" : true,
+          "image-name" : "Keycap.png",
+          "name" : "Keycap"
+        }
+      ],
+      "name" : "Keycap",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "Bubbles.png",
+          "name" : "Bubbles"
+        }
+      ],
+      "name" : "Bubbles",
+      "shadow" : {
+        "kind" : "none",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}

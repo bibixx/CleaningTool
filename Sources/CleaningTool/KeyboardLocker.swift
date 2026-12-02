@@ -1,13 +1,15 @@
 import AppKit
 import ApplicationServices
+import Observation
 
 /// Swallows every keyboard event system-wide through a CGEvent tap.
 /// The tap needs Accessibility permission; the mouse keeps working so the user can unlock.
-final class KeyboardLocker: ObservableObject {
-    @Published private(set) var isLocked = false
+@Observable
+final class KeyboardLocker {
+    private(set) var isLocked = false
 
-    private var tap: CFMachPort?
-    private var runLoopSource: CFRunLoopSource?
+    @ObservationIgnored private var tap: CFMachPort?
+    @ObservationIgnored private var runLoopSource: CFRunLoopSource?
 
     /// NX_SYSDEFINED carries media, volume and brightness keys.
     private static let systemDefinedEventType: UInt32 = 14

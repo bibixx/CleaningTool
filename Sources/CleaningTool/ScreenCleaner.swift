@@ -2,7 +2,7 @@ import AppKit
 
 /// Covers every display with a solid colour so dust and smudges are easy to spot.
 /// A click anywhere or Esc closes it.
-final class ScreenCleaner: ObservableObject {
+final class ScreenCleaner {
     enum Mode {
         case white, black
 
@@ -10,14 +10,11 @@ final class ScreenCleaner: ObservableObject {
         var hintColor: NSColor { self == .white ? NSColor(white: 0.55, alpha: 1) : NSColor(white: 0.45, alpha: 1) }
     }
 
-    @Published private(set) var activeMode: Mode?
-
     private var windows: [NSWindow] = []
     private var previousPresentationOptions: NSApplication.PresentationOptions = []
 
     func show(_ mode: Mode) {
         dismiss()
-        activeMode = mode
         previousPresentationOptions = NSApp.presentationOptions
         NSApp.presentationOptions = [.hideDock, .hideMenuBar]
 
@@ -42,7 +39,7 @@ final class ScreenCleaner: ObservableObject {
             windows.append(window)
         }
 
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         windows.first(where: { $0.screen == NSScreen.main })?.makeKey()
         NSCursor.setHiddenUntilMouseMoves(true)
     }
@@ -52,7 +49,6 @@ final class ScreenCleaner: ObservableObject {
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
         NSApp.presentationOptions = previousPresentationOptions
-        activeMode = nil
     }
 }
 
